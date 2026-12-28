@@ -1,0 +1,16 @@
+# Measures how long a job waits for a macOS runner. Temporary.
+name: macOS runner probe
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'  # every 2 hours, UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers
