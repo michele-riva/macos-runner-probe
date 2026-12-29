@@ -3,7 +3,7 @@ name: macOS runner probe
 
 on:
   schedule:
-    - cron: '23 */2 * * *'  # every 2 hours, UTC
+    - cron: '13,43 * * * *'  # every 30 minutes
   workflow_dispatch:
 
 permissions: {}
