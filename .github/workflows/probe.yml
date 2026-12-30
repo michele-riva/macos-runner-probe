@@ -1,9 +1,17 @@
 # Measures how long a job waits for a macOS runner. Temporary.
+#
+# Each run starts the next one: the job 'next' waits for the wait timer
+# (30 minutes) of the environment 'probe-timer', then starts this
+# workflow again. GitHub's 'schedule' is not used, as it drops most runs.
+#
+# Stop:    gh workflow disable probe.yml
+#          then cancel the waiting run: gh run cancel <run id>
+# Restart: gh workflow enable probe.yml
+#          gh workflow run probe.yml
+#          (only if no run is waiting, or there will be two chains)
 name: macOS runner probe
 
 on:
-  schedule:
-    - cron: '13,43 * * * *'  # every 30 minutes
   workflow_dispatch:
 
 permissions: {}
@@ -14,3 +22,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: sw_vers
+
+  # Independent of 'probe', so that a missing runner does not stop the chain
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: probe-timer
+    permissions:
+      actions: write
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_DAY: '2027-01-11'  # safety net, if nobody stops it
+        run: |
+          if [[ "$(date -u +%F)" > "$LAST_DAY" ]]; then
+            echo "Past $LAST_DAY: not starting another run"
+            exit 0
+          fi
+          gh workflow run probe.yml -R "$GITHUB_REPOSITORY"
